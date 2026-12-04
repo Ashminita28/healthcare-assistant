@@ -1,1 +1,1 @@
-# Healthcare Assitant
+# Healthcare Assistant

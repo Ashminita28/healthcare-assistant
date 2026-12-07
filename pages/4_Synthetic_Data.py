@@ -1,39 +1,38 @@
-from pathlib import Path
+import io
+import zipfile
 
-import matplotlib.pyplot as plt
-import pandas as pd
 import streamlit as st
+from PIL import Image
 
-from module_1.model import FEATURES
-from module_4.inference import generate_patients, load_model
+from module_2.inference import CLASS_NAMES
+from module_4.inference import generate_xrays, load_model
 
-ROOT = Path(__file__).parent.parent
-
-st.title("Synthetic Patient Data")
-st.write("A VAE learned from the Framingham data and can now create artificial patients.")
+st.title("Synthetic Chest X-rays")
 
 get_model = st.cache_resource(load_model)
 
-count = st.slider("Number of patients", 100, 2000, 500, step=100)
+
+def make_zip(images, name):
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        for i, image in enumerate(images, start=1):
+            png = io.BytesIO()
+            Image.fromarray(image).save(png, format="PNG")
+            archive.writestr(f"synthetic_{name.lower()}_{i}.png", png.getvalue())
+    return buffer.getvalue()
+
+
+name = st.radio("Type of X-ray", CLASS_NAMES, horizontal=True)
+count = st.slider("Number of X-rays", 4, 40, 12, step=4)
 
 if st.button("Generate"):
-  
-    st.session_state["synthetic"] = generate_patients(count, *get_model())
+    images = generate_xrays(count, CLASS_NAMES.index(name), get_model())
+    st.session_state["synthetic_xrays"] = (name, images)
 
-if "synthetic" in st.session_state:
-    synthetic = st.session_state["synthetic"]
-    real = pd.read_csv(ROOT / "data" / "framingham.csv")
-
-    st.dataframe(synthetic)
-    st.download_button("Download CSV", synthetic.to_csv(index=False), "synthetic_patients.csv")
-
-    st.subheader("Real vs synthetic")
-    column = st.selectbox("Column", FEATURES, index=FEATURES.index("age"))
-    figure, axis = plt.subplots(figsize=(9, 4))
-    axis.hist(real[column].dropna(), bins=30, alpha=0.6, density=True, label="Real")
-    axis.hist(synthetic[column], bins=30, alpha=0.6, density=True, label="Synthetic")
-    axis.set_xlabel(column)
-    axis.legend()
-    st.pyplot(figure)
-
-
+if "synthetic_xrays" in st.session_state:
+    name, images = st.session_state["synthetic_xrays"]
+    st.subheader(f"Synthetic X-rays: {name}")
+    columns = st.columns(4)
+    for i, image in enumerate(images):
+        columns[i % 4].image(image, width=150)
+    st.download_button("Download images", make_zip(images, name), f"synthetic_{name.lower()}.zip")

@@ -1,21 +1,28 @@
 import matplotlib.pyplot as plt
 import streamlit as st
 
+from module_3.data import load_patients, longest_run, split_patients
 from module_3.inference import find_trend, forecast, load_model
 from module_3.model import WINDOW
-from module_3.simulate import simulate_patient
 
 st.title("Health Trends")
 st.write("Finds the trend in daily glucose readings and predicts the next days.")
 
+
 get_model = st.cache_resource(load_model)
 
-source = st.radio("Readings", ["Simulate a patient", "Type my own"], horizontal=True)
 
-if source == "Simulate a patient":
-    start = st.slider("Starting glucose (mg/dL)", 80, 200, 110)
-    change = st.slider("Change per day (mg/dL)", -0.5, 0.8, 0.3)
-    readings = list(simulate_patient(days=60, start=start, change_per_day=change, seed=1))
+@st.cache_data
+def get_test_patients():
+    return split_patients(load_patients())[2]
+
+
+source = st.radio("Readings", ["Choose a real patient", "Type my own"], horizontal=True)
+
+if source == "Choose a real patient":
+    patients = get_test_patients()
+    name = st.selectbox("Patient (not used for training)", list(patients))
+    readings = longest_run(patients[name]).tolist()[-60:]
 else:
     text = st.text_area(
         f"At least {WINDOW} daily readings, separated by commas",
@@ -32,8 +39,8 @@ else:
 
 days = st.slider("Days to predict", 1, 14, 7)
 
-model, mean, std = get_model()
-predicted = forecast(readings, model, mean, std, days)
+model, std = get_model()
+predicted = forecast(readings, model, std, days)
 label, slope = find_trend(readings)
 
 left, middle, right = st.columns(3)

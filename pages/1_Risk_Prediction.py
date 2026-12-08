@@ -3,7 +3,7 @@ import streamlit as st
 from module_1.inference import load_model, predict_risk
 
 st.title("Health Risk Prediction")
-st.write("Estimates the risk of heart disease in the next 10 years.")
+st.write("Predicts the risk of heart disease in the next 10 years.")
 
 
 get_model = st.cache_resource(load_model)

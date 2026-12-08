@@ -9,7 +9,7 @@ st.write("Turns a short clinical note into a structured summary with FLAN-T5.")
 get_model = st.cache_resource(load_model)
 
 choice = st.selectbox("Start from a sample note", list(SAMPLE_NOTES))
-note = st.text_area("Clinical note (you can edit it)", SAMPLE_NOTES[choice], height=180)
+note = st.text_area("Clinical note", SAMPLE_NOTES[choice], height=180)
 
 if st.button("Summarize"):
     if not note.strip():

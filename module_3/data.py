@@ -6,14 +6,13 @@ import numpy as np
 import pandas as pd
 
 DATA = Path(__file__).parents[1] / "data" / "diabetes"
-GLUCOSE_CODES = [48, 57, 58, 59, 60, 61, 62, 63, 64]  # the other codes are insulin, meals, etc.
+GLUCOSE_CODES = [48, 57, 58, 59, 60, 61, 62, 63, 64]  
 
 
 def read_file(path):
     """Returns the valid glucose readings in one file."""
     rows = pd.read_csv(path, sep="\t", names=["date", "time", "code", "value"],
                        dtype=str, encoding="latin1")
-    # Broken entries (such as "0Hi" or June 31) become missing and are removed
     rows["date"] = pd.to_datetime(rows["date"], format="%m-%d-%Y", errors="coerce")
     rows["code"] = pd.to_numeric(rows["code"], errors="coerce")
     rows["value"] = pd.to_numeric(rows["value"], errors="coerce")
@@ -22,12 +21,7 @@ def read_file(path):
 
 
 def load_patients():
-    """Returns {name: daily average glucose}. Days without readings are NaN.
-
-    Many neighbouring files overlap with identical readings, so they are the same person.
-    Files of one person are in date order, so a new person starts when the date goes back.
-    Joining them keeps the same person out of both the training and the test data.
-    """
+    """Returns {name: daily average glucose}. Days without readings are NaN."""
     groups = []
     previous_start = None
     for path in sorted(DATA.glob("data-[0-9][0-9]")):
